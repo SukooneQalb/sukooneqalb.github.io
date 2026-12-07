@@ -6,7 +6,7 @@
     "url": "https://www.youtube.com/@SukoonCourse",
     "channelId": "UCjQBMgejwW0rnrFFEBuur6g"
   },
-  "updatedAt": "2026-12-03T16:41:16+05:00",
+  "updatedAt": "2026-12-07T08:59:07+05:00",
   "series": [
     {
       "id": "riyad-us-saliheen",
@@ -15,7 +15,7 @@
       "playlistId": "PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "playlistUrl": "https://www.youtube.com/playlist?list=PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "description": "Welcome to this beautiful and inspiring playlist based on Riyad us Saliheen (Gardens of the Righteous), a timeless collection of authentic Hadees compiled by Imam An-Nawawi.\n\nThis series is designed to guide you through the teachings of Prophet Muhammad (PBUH), focusing on faith, character, patience, sincerity, and everyday actions that bring us closer to Allah.\n\n🤲 May Allah grant us the ability to act upon this knowledge and make us among the righteous.",
-      "videoCount": 45,
+      "videoCount": 46,
       "videos": [
         {
           "id": "0iJJlgSwZos",
@@ -415,12 +415,21 @@
         },
         {
           "id": "fdTVMLkXF0k",
-          "title": "Hadees 169 to 171 (Riyaad Us Saliheen)",
+          "title": "Hadith 169 to 171 (Riyad Us Saliheen)",
           "duration": 3294,
           "durationLabel": "54:54",
           "thumbnail": "https://i.ytimg.com/vi/fdTVMLkXF0k/hqdefault.jpg",
           "url": "https://www.youtube.com/watch?v=fdTVMLkXF0k",
           "position": 45
+        },
+        {
+          "id": "sOB9Y7q1fiA",
+          "title": "Hadees 172 to 175 (Riyaad Us Saliheen)",
+          "duration": 4032,
+          "durationLabel": "1:07:12",
+          "thumbnail": "https://i.ytimg.com/vi/sOB9Y7q1fiA/hqdefault.jpg",
+          "url": "https://www.youtube.com/watch?v=sOB9Y7q1fiA",
+          "position": 46
         }
       ]
     },
