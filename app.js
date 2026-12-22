@@ -4,7 +4,6 @@
 */
 (async function () {
   "use strict";
-
   const $ = (id) => document.getElementById(id);
   const requiredIds = [
     "player-kicker", "now-playing-title", "player-poster", "play-button",
@@ -18,14 +17,12 @@
     if (title) title.textContent = message;
     console.error("Sukoon-e-Qalb:", message);
   }
-
   function escapeHtml(value) {
     return String(value == null ? "" : value)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
-
   function publishedTime(video) {
     const raw = video.publishedAt || video.published_at ||
       video.uploadDate || video.releaseDate || "";
@@ -40,7 +37,6 @@
   function videoId(video) {
     return video.id || video.videoId || "";
   }
-
   function videoThumbnail(video) {
     return video.thumbnail ||
       `https://i.ytimg.com/vi/${encodeURIComponent(videoId(video))}/hqdefault.jpg`;
@@ -53,12 +49,10 @@
     if (autoplay) params.set("autoplay", "1");
     return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`;
   }
-
   try {
     const response = await fetch("./videos.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`videos.json returned HTTP ${response.status}`);
     const data = await response.json();
-
     if (!Array.isArray(data.series) || !data.series.length) {
       throw new Error("The videos.json file does not contain a valid series list.");
     }
@@ -70,10 +64,9 @@
       (series) => Array.isArray(series.videos) && series.videos.length
     );
     if (!seriesList.length) throw new Error("No videos were found in videos.json.");
-
     const mainSeries = seriesList.find((s) => s.role === "main") || seriesList[0];
 
-    // Latest item in each playlist (playlist order is preserved in videos.json).
+    // When publication dates exist, use them. Otherwise, playlist order is newest-last.
     const latestItems = seriesList.map((series) => ({
       series,
       video: series.videos.reduce((latest, candidate) => {
@@ -81,21 +74,18 @@
         const b = publishedTime(latest);
         return Number.isFinite(a) && (!Number.isFinite(b) || a > b)
           ? candidate : latest;
-      }, series.videos[0])
+      }, series.videos[series.videos.length - 1])
     }));
 
-    // Compare actual publication dates when the JSON provides them.
     const datedLatest = latestItems
       .map((item) => ({ ...item, time: publishedTime(item.video) }))
       .filter((item) => Number.isFinite(item.time))
       .sort((a, b) => b.time - a.time);
 
-    // Current JSON does not yet include publication dates. In that case,
-    // preserve the existing site's main weekly series as the featured fallback.
+    // If dates are unavailable, feature the last video in the main playlist.
     const featured = datedLatest.length
       ? datedLatest[0]
       : latestItems.find((item) => item.series.id === mainSeries.id) || latestItems[0];
-
     const els = {
       kicker: $("player-kicker"), nowTitle: $("now-playing-title"),
       poster: $("player-poster"), playBtn: $("play-button"),
@@ -107,13 +97,11 @@
     };
 
     let currentVideoId = "";
-
     function stopPlayer() {
       els.frame.classList.remove("is-playing");
       els.embed.hidden = true;
       els.embed.innerHTML = "";
     }
-
     function startPlayer(id) {
       els.embed.hidden = false;
       els.embed.innerHTML =
@@ -122,14 +110,12 @@
         `allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
       els.frame.classList.add("is-playing");
     }
-
     function setPlayer(series, video, autoplay) {
       const id = videoId(video);
       if (!id) return;
       currentVideoId = id;
       const isFeatured = series.id === featured.series.id &&
         id === videoId(featured.video);
-
       els.kicker.textContent = isFeatured
         ? (datedLatest.length ? "Latest lecture across all series" : "Latest weekly lecture")
         : "Now playing";
@@ -148,7 +134,6 @@
       els.badge.classList.toggle("is-playing-other", !isFeatured);
       els.poster.src = videoThumbnail(video);
       els.poster.alt = video.title || "YouTube lecture";
-
       if (autoplay) startPlayer(id);
       else stopPlayer();
 
@@ -159,7 +144,6 @@
         card.setAttribute("aria-pressed", active ? "true" : "false");
       });
     }
-
     function renderNavigation() {
       els.nav.innerHTML = "";
       seriesList.forEach((series) => {
@@ -173,7 +157,6 @@
         els.nav.appendChild(link);
       });
     }
-
     function renderSeries() {
       els.sections.innerHTML = "";
       seriesList.forEach((series) => {
@@ -182,23 +165,19 @@
           (series.role === "main" ? " main" : " secondary");
         section.id = series.id;
         section.setAttribute("aria-labelledby", `${series.id}-title`);
-
         const head = document.createElement("div");
         head.className = "series-head";
         const description = String(series.description || "").replace(/\s+/g, " ").trim();
         const shortDescription = description.length > 220
           ? description.slice(0, 210).replace(/\s+\S*$/, "") + "…" : description;
-
         head.innerHTML =
           `<p class="section-kicker">${series.role === "main" ? "Main series · weekly lectures" : "More from Sukoon-e-Qalb"}</p>` +
           `<div class="title-row"><h2 class="section-title" id="${escapeHtml(series.id)}-title">${escapeHtml(series.title)}</h2>` +
           `<p class="series-count">${series.videos.length} ${series.videos.length === 1 ? "lecture" : "lectures"}</p></div>` +
           (shortDescription ? `<p class="lede">${escapeHtml(shortDescription)}</p>` : "");
-
         const grid = document.createElement("div");
         grid.className = "episode-grid";
         grid.id = `${series.id}-grid`;
-
         const latestInSeries = latestItems.find((item) => item.series.id === series.id).video;
         // Videos are shown newest-first within each playlist.
         series.videos.slice().sort((a, b) => {
@@ -231,7 +210,6 @@
           });
           grid.appendChild(card);
         });
-
         const empty = document.createElement("p");
         empty.className = "no-results";
         empty.textContent = "No lectures in this series match that search.";
@@ -243,7 +221,6 @@
     els.playBtn.addEventListener("click", () => {
       if (currentVideoId) startPlayer(currentVideoId);
     });
-
     els.search.addEventListener("input", () => {
       const query = els.search.value.trim().toLowerCase();
       document.querySelectorAll(".series-section").forEach((section) => {
@@ -256,11 +233,9 @@
         section.querySelector(".no-results").style.display = visible ? "none" : "block";
       });
     });
-
     renderNavigation();
     renderSeries();
     setPlayer(featured.series, featured.video, false);
-
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -272,7 +247,6 @@
       }, { rootMargin: "-40% 0px -50% 0px" });
       document.querySelectorAll(".series-section").forEach((section) => observer.observe(section));
     }
-
     if (location.hash) {
       const target = document.querySelector(location.hash);
       if (target) requestAnimationFrame(() => target.scrollIntoView());
