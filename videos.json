@@ -6,7 +6,7 @@
     "url": "https://www.youtube.com/@SukoonCourse",
     "channelId": "UCjQBMgejwW0rnrFFEBuur6g"
   },
-  "updatedAt": "2026-12-22T17:12:47+05:00",
+  "updatedAt": "2026-12-22T17:31:00+05:00",
   "series": [
     {
       "id": "riyad-us-saliheen",
@@ -15,7 +15,7 @@
       "playlistId": "PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "playlistUrl": "https://www.youtube.com/playlist?list=PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "description": "Welcome to this beautiful and inspiring playlist based on Riyad us Saliheen (Gardens of the Righteous), a timeless collection of authentic Hadees compiled by Imam An-Nawawi.\n\nThis series is designed to guide you through the teachings of Prophet Muhammad (PBUH), focusing on faith, character, patience, sincerity, and everyday actions that bring us closer to Allah.\n\n🤲 May Allah grant us the ability to act upon this knowledge and make us among the righteous.",
-      "videoCount": 48,
+      "videoCount": 47,
       "videos": [
         {
           "id": "0iJJlgSwZos",
@@ -424,7 +424,7 @@
         },
         {
           "id": "sOB9Y7q1fiA",
-          "title": "Hadith 172 to 175 (Riyad as-Salihin)",
+          "title": "Hadees 172 to 175 (Riyaad Us Saliheen)",
           "duration": 4032,
           "durationLabel": "1:07:12",
           "thumbnail": "https://i.ytimg.com/vi/sOB9Y7q1fiA/hqdefault.jpg",
@@ -432,22 +432,13 @@
           "position": 46
         },
         {
-          "id": "hJanfoAtXmY",
-          "title": "Hadith 176 to 180 (Riyad as-Salihin)",
-          "duration": 3713,
-          "durationLabel": "1:01:53",
-          "thumbnail": "https://i.ytimg.com/vi/hJanfoAtXmY/hqdefault.jpg",
-          "url": "https://www.youtube.com/watch?v=hJanfoAtXmY",
-          "position": 47
-        },
-        {
           "id": "f1WvhpM9Y2U",
-          "title": "Hadees 181 to 183 (Riyaad Us Saliheen)",
-          "duration": 3688,
-          "durationLabel": "1:01:28",
+          "title": "Latest Lecture – Riyaad Us Saliheen",
+          "duration": 0,
+          "durationLabel": "",
           "thumbnail": "https://i.ytimg.com/vi/f1WvhpM9Y2U/hqdefault.jpg",
           "url": "https://www.youtube.com/watch?v=f1WvhpM9Y2U",
-          "position": 48
+          "position": 47
         }
       ]
     },

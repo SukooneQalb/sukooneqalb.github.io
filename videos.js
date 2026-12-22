@@ -7,7 +7,7 @@ window.SITE_DATA = {
     "url": "https://www.youtube.com/@SukoonCourse",
     "channelId": "UCjQBMgejwW0rnrFFEBuur6g"
   },
-  "updatedAt": "2026-12-18T07:53:42+05:00",
+  "updatedAt": "2026-12-22T17:31:00+05:00",
   "series": [
     {
       "id": "riyad-us-saliheen",
@@ -425,7 +425,7 @@ window.SITE_DATA = {
         },
         {
           "id": "sOB9Y7q1fiA",
-          "title": "Hadith 172 to 175 (Riyad as-Salihin)",
+          "title": "Hadees 172 to 175 (Riyaad Us Saliheen)",
           "duration": 4032,
           "durationLabel": "1:07:12",
           "thumbnail": "https://i.ytimg.com/vi/sOB9Y7q1fiA/hqdefault.jpg",
@@ -433,12 +433,12 @@ window.SITE_DATA = {
           "position": 46
         },
         {
-          "id": "hJanfoAtXmY",
-          "title": "Hadith 176 to 180 (Riyad as-Salihin)",
-          "duration": 3713,
-          "durationLabel": "1:01:53",
-          "thumbnail": "https://i.ytimg.com/vi/hJanfoAtXmY/hqdefault.jpg",
-          "url": "https://www.youtube.com/watch?v=hJanfoAtXmY",
+          "id": "f1WvhpM9Y2U",
+          "title": "Latest Lecture – Riyaad Us Saliheen",
+          "duration": 0,
+          "durationLabel": "",
+          "thumbnail": "https://i.ytimg.com/vi/f1WvhpM9Y2U/hqdefault.jpg",
+          "url": "https://www.youtube.com/watch?v=f1WvhpM9Y2U",
           "position": 47
         }
       ]
