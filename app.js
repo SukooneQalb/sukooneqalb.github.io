@@ -1,266 +1,283 @@
-(function () {
-  const data = window.SITE_DATA;
-  if (!data || !data.series || !data.series.length) {
-    document.getElementById("featured-title").textContent =
-      "Lecture data could not be loaded. Please open this page over HTTP, or check videos.js.";
-    return;
+/* Sukoon-e-Qalb
+   Reads the existing videos.json file and displays the newest lecture first.
+   Keep videos.json in the same folder as index.html and app.js.
+*/
+(async function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const requiredIds = [
+    "player-kicker", "now-playing-title", "player-poster", "play-button",
+    "player-frame", "player-embed", "player-hint", "player-badge",
+    "featured-series", "featured-title", "featured-sub", "series-nav",
+    "series-sections", "episode-search"
+  ];
+
+  function showError(message) {
+    const title = $("featured-title");
+    if (title) title.textContent = message;
+    console.error("Sukoon-e-Qalb:", message);
   }
 
-  const seriesList = data.series;
-  const mainSeries = seriesList.find((s) => s.role === "main") || seriesList[0];
-  const latestMain = mainSeries.videos[mainSeries.videos.length - 1];
-
-  const els = {
-    kicker: document.getElementById("player-kicker"),
-    nowTitle: document.getElementById("now-playing-title"),
-    poster: document.getElementById("player-poster"),
-    playBtn: document.getElementById("play-button"),
-    frame: document.getElementById("player-frame"),
-    embed: document.getElementById("player-embed"),
-    hint: document.getElementById("player-hint"),
-    badge: document.getElementById("player-badge"),
-    series: document.getElementById("featured-series"),
-    title: document.getElementById("featured-title"),
-    sub: document.getElementById("featured-sub"),
-    nav: document.getElementById("series-nav"),
-    sections: document.getElementById("series-sections"),
-    search: document.getElementById("episode-search"),
-  };
-
-  let current = { seriesId: null, videoId: null, isLatest: false };
-
-  function isLatestMainVideo(series, video) {
-    return series.id === mainSeries.id && latestMain && video.id === latestMain.id;
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
-  function embedUrl(videoId, autoplay) {
+  function publishedTime(video) {
+    const raw = video.publishedAt || video.published_at ||
+      video.uploadDate || video.releaseDate || "";
+    if (!raw) return NaN;
+    const normalized = /^\d{8}$/.test(String(raw))
+      ? `${String(raw).slice(0,4)}-${String(raw).slice(4,6)}-${String(raw).slice(6,8)}`
+      : raw;
+    const time = Date.parse(normalized);
+    return Number.isFinite(time) ? time : NaN;
+  }
+
+  function videoId(video) {
+    return video.id || video.videoId || "";
+  }
+
+  function videoThumbnail(video) {
+    return video.thumbnail ||
+      `https://i.ytimg.com/vi/${encodeURIComponent(videoId(video))}/hqdefault.jpg`;
+  }
+
+  function embedUrl(id, autoplay) {
     const params = new URLSearchParams({
-      rel: "0",
-      modestbranding: "1",
-      playsinline: "1",
+      rel: "0", modestbranding: "1", playsinline: "1"
     });
     if (autoplay) params.set("autoplay", "1");
-    return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?" + params.toString();
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`;
   }
 
-  function setPlayer(series, video, { autoplay } = { autoplay: false }) {
-    const latest = isLatestMainVideo(series, video);
-    current = { seriesId: series.id, videoId: video.id, isLatest: latest };
+  try {
+    const response = await fetch("./videos.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(`videos.json returned HTTP ${response.status}`);
+    const data = await response.json();
 
-    els.kicker.textContent = latest ? "Latest weekly lecture" : "Now playing";
-    els.nowTitle.textContent = series.title;
-    els.series.textContent = series.title;
-    els.title.textContent = video.title;
-    const parts = [];
-    if (video.durationLabel) parts.push(video.durationLabel);
-    parts.push("Lecture " + video.position + " of " + series.videos.length);
-    if (latest) parts.push("Newest in the weekly series");
-    els.sub.textContent = parts.join(" · ");
-    els.hint.textContent = latest
-      ? series.title + " · latest weekly lecture"
-      : series.title;
-    els.badge.textContent = latest ? "Latest weekly lecture" : "Now playing";
-    els.badge.classList.toggle("is-playing-other", !latest);
-    els.poster.src = video.thumbnail;
-    els.poster.alt = video.title;
-
-    if (autoplay) {
-      startEmbed(video.id);
-    } else {
-      stopEmbed();
+    if (!Array.isArray(data.series) || !data.series.length) {
+      throw new Error("The videos.json file does not contain a valid series list.");
+    }
+    if (requiredIds.some((id) => !$(id))) {
+      throw new Error("Some expected website elements are missing. Keep the current index.html.");
     }
 
-    document.querySelectorAll(".episode-card").forEach((card) => {
-      const on = card.dataset.videoId === video.id && card.dataset.seriesId === series.id;
-      card.classList.toggle("active", on);
-      card.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-  }
+    const seriesList = data.series.filter(
+      (series) => Array.isArray(series.videos) && series.videos.length
+    );
+    if (!seriesList.length) throw new Error("No videos were found in videos.json.");
 
-  function stopEmbed() {
-    els.frame.classList.remove("is-playing");
-    els.embed.hidden = true;
-    els.embed.innerHTML = "";
-  }
+    const mainSeries = seriesList.find((s) => s.role === "main") || seriesList[0];
 
-  function startEmbed(videoId) {
-    els.embed.hidden = false;
-    els.embed.innerHTML =
-      '<iframe src="' +
-      embedUrl(videoId, true) +
-      '" title="YouTube lecture player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-    els.frame.classList.add("is-playing");
-  }
+    // Latest item in each playlist (playlist order is preserved in videos.json).
+    const latestItems = seriesList.map((series) => ({
+      series,
+      video: series.videos.reduce((latest, candidate) => {
+        const a = publishedTime(candidate);
+        const b = publishedTime(latest);
+        return Number.isFinite(a) && (!Number.isFinite(b) || a > b)
+          ? candidate : latest;
+      }, series.videos[0])
+    }));
 
-  function playFromCard(series, video) {
-    setPlayer(series, video, { autoplay: true });
-    document.getElementById("player-frame").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+    // Compare actual publication dates when the JSON provides them.
+    const datedLatest = latestItems
+      .map((item) => ({ ...item, time: publishedTime(item.video) }))
+      .filter((item) => Number.isFinite(item.time))
+      .sort((a, b) => b.time - a.time);
 
-  function shorten(text, n) {
-    if (!text) return "";
-    const one = text.replace(/\s+/g, " ").trim();
-    if (one.length <= n) return one;
-    return one.slice(0, n).replace(/\s+\S*$/, "") + "…";
-  }
+    // Current JSON does not yet include publication dates. In that case,
+    // preserve the existing site's main weekly series as the featured fallback.
+    const featured = datedLatest.length
+      ? datedLatest[0]
+      : latestItems.find((item) => item.series.id === mainSeries.id) || latestItems[0];
 
-  function renderNav() {
-    els.nav.innerHTML = "";
-    seriesList.forEach((series) => {
-      const a = document.createElement("a");
-      a.href = "#" + series.id;
-      a.dataset.seriesId = series.id;
-      if (series.role === "main") a.classList.add("is-main");
-      const navTitle = series.id === "positive-parenting" ? "Positive Parenting" : series.title;
-      a.innerHTML =
-        navTitle +
-        ' <span class="count">(' +
-        series.videos.length +
-        ")</span>";
-      els.nav.appendChild(a);
-    });
-  }
+    const els = {
+      kicker: $("player-kicker"), nowTitle: $("now-playing-title"),
+      poster: $("player-poster"), playBtn: $("play-button"),
+      frame: $("player-frame"), embed: $("player-embed"),
+      hint: $("player-hint"), badge: $("player-badge"),
+      series: $("featured-series"), title: $("featured-title"),
+      sub: $("featured-sub"), nav: $("series-nav"),
+      sections: $("series-sections"), search: $("episode-search")
+    };
 
-  function renderSections() {
-    els.sections.innerHTML = "";
-    seriesList.forEach((series) => {
-      const section = document.createElement("section");
-      section.className = "wrap series-section" + (series.role === "main" ? " main" : " secondary");
-      section.id = series.id;
-      section.setAttribute("aria-labelledby", series.id + "-title");
+    let currentVideoId = "";
 
-      const lede = shorten(series.description, 220);
-      const head = document.createElement("div");
-      head.className = "series-head";
-      head.innerHTML =
-        '<p class="section-kicker">' +
-        (series.role === "main" ? "Main series · weekly lectures" : "More from Sukoon-e-Qalb") +
-        "</p>" +
-        '<div class="title-row">' +
-        '<h2 class="section-title" id="' +
-        series.id +
-        '-title">' +
-        series.title +
-        "</h2>" +
-        '<p class="series-count">' +
-        series.videos.length +
-        (series.videos.length === 1 ? " lecture" : " lectures") +
-        "</p>" +
-        "</div>" +
-        (lede ? '<p class="lede">' + escapeHtml(lede) + "</p>" : "");
+    function stopPlayer() {
+      els.frame.classList.remove("is-playing");
+      els.embed.hidden = true;
+      els.embed.innerHTML = "";
+    }
 
-      const grid = document.createElement("div");
-      grid.className = "episode-grid";
-      grid.id = series.id + "-grid";
+    function startPlayer(id) {
+      els.embed.hidden = false;
+      els.embed.innerHTML =
+        `<iframe src="${embedUrl(id, true)}" title="YouTube lecture player" ` +
+        `allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ` +
+        `allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      els.frame.classList.add("is-playing");
+    }
 
-      const latestId = series.videos.length ? series.videos[series.videos.length - 1].id : null;
+    function setPlayer(series, video, autoplay) {
+      const id = videoId(video);
+      if (!id) return;
+      currentVideoId = id;
+      const isFeatured = series.id === featured.series.id &&
+        id === videoId(featured.video);
 
-      series.videos.forEach((video) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "episode-card";
-        card.dataset.seriesId = series.id;
-        card.dataset.videoId = video.id;
-        card.dataset.search = (video.title + " " + series.title).toLowerCase();
-        card.setAttribute("aria-pressed", "false");
+      els.kicker.textContent = isFeatured
+        ? (datedLatest.length ? "Latest lecture across all series" : "Latest weekly lecture")
+        : "Now playing";
+      els.nowTitle.textContent = series.title;
+      els.series.textContent = series.title;
+      els.title.textContent = video.title || "Untitled lecture";
+      const meta = [];
+      if (video.durationLabel) meta.push(video.durationLabel);
+      if (video.position) meta.push(`Lecture ${video.position} of ${series.videos.length}`);
+      if (isFeatured && datedLatest.length) meta.push("Newest upload");
+      els.sub.textContent = meta.join(" · ");
+      els.hint.textContent = series.title;
+      els.badge.textContent = isFeatured
+        ? (datedLatest.length ? "Latest across all series" : "Latest weekly lecture")
+        : "Now playing";
+      els.badge.classList.toggle("is-playing-other", !isFeatured);
+      els.poster.src = videoThumbnail(video);
+      els.poster.alt = video.title || "YouTube lecture";
 
-        const isLatest = series.role === "main" && video.id === latestId;
-        card.innerHTML =
-          '<div class="thumb">' +
-          (isLatest ? '<span class="latest-tag">Latest</span>' : "") +
-          '<span class="now-tag" hidden>Now playing</span>' +
-          '<img src="' +
-          video.thumbnail +
-          '" alt="" loading="lazy" width="480" height="360">' +
-          "</div>" +
-          '<div class="card-body">' +
-          "<h3>" +
-          escapeHtml(video.title) +
-          "</h3>" +
-          '<p class="meta">Lecture ' +
-          video.position +
-          (video.durationLabel ? " · " + video.durationLabel : "") +
-          "</p>" +
-          "</div>";
+      if (autoplay) startPlayer(id);
+      else stopPlayer();
 
-        // Show now-tag via CSS when active: unhide with a class
-        card.addEventListener("click", () => playFromCard(series, video));
-        grid.appendChild(card);
+      document.querySelectorAll(".episode-card").forEach((card) => {
+        const active = card.dataset.videoId === id &&
+          card.dataset.seriesId === series.id;
+        card.classList.toggle("active", active);
+        card.setAttribute("aria-pressed", active ? "true" : "false");
       });
+    }
 
-      const empty = document.createElement("p");
-      empty.className = "no-results";
-      empty.textContent = "No lectures in this series match that search.";
-
-      section.appendChild(head);
-      section.appendChild(grid);
-      section.appendChild(empty);
-      els.sections.appendChild(section);
-    });
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  // Reveal the now-playing tag on the active card
-  const styleFix = document.createElement("style");
-  styleFix.textContent =
-    ".episode-card .now-tag{display:none}" +
-    ".episode-card.active .now-tag{display:block}" +
-    ".episode-card.active .now-tag[hidden]{display:block}";
-  document.head.appendChild(styleFix);
-
-  els.playBtn.addEventListener("click", () => {
-    if (current.videoId) startEmbed(current.videoId);
-  });
-
-  els.search.addEventListener("input", () => {
-    const q = els.search.value.trim().toLowerCase();
-    document.querySelectorAll(".series-section").forEach((section) => {
-      let shown = 0;
-      section.querySelectorAll(".episode-card").forEach((card) => {
-        const match = !q || card.dataset.search.includes(q);
-        card.style.display = match ? "" : "none";
-        if (match) shown += 1;
+    function renderNavigation() {
+      els.nav.innerHTML = "";
+      seriesList.forEach((series) => {
+        const link = document.createElement("a");
+        link.href = `#${series.id}`;
+        link.dataset.seriesId = series.id;
+        if (series.role === "main") link.classList.add("is-main");
+        const label = series.id === "positive-parenting"
+          ? "Positive Parenting" : series.title;
+        link.innerHTML = `${escapeHtml(label)} <span class="count">(${series.videos.length})</span>`;
+        els.nav.appendChild(link);
       });
-      const empty = section.querySelector(".no-results");
-      empty.style.display = shown ? "none" : "block";
-      section.classList.toggle("is-empty", !shown && !!q);
-    });
-  });
+    }
 
-  // Highlight the current series tab while scrolling
-  const tabObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const id = entry.target.id;
-        els.nav.querySelectorAll("a").forEach((a) => {
-          a.classList.toggle("is-active", a.dataset.seriesId === id);
+    function renderSeries() {
+      els.sections.innerHTML = "";
+      seriesList.forEach((series) => {
+        const section = document.createElement("section");
+        section.className = "wrap series-section" +
+          (series.role === "main" ? " main" : " secondary");
+        section.id = series.id;
+        section.setAttribute("aria-labelledby", `${series.id}-title`);
+
+        const head = document.createElement("div");
+        head.className = "series-head";
+        const description = String(series.description || "").replace(/\s+/g, " ").trim();
+        const shortDescription = description.length > 220
+          ? description.slice(0, 210).replace(/\s+\S*$/, "") + "…" : description;
+
+        head.innerHTML =
+          `<p class="section-kicker">${series.role === "main" ? "Main series · weekly lectures" : "More from Sukoon-e-Qalb"}</p>` +
+          `<div class="title-row"><h2 class="section-title" id="${escapeHtml(series.id)}-title">${escapeHtml(series.title)}</h2>` +
+          `<p class="series-count">${series.videos.length} ${series.videos.length === 1 ? "lecture" : "lectures"}</p></div>` +
+          (shortDescription ? `<p class="lede">${escapeHtml(shortDescription)}</p>` : "");
+
+        const grid = document.createElement("div");
+        grid.className = "episode-grid";
+        grid.id = `${series.id}-grid`;
+
+        const latestInSeries = latestItems.find((item) => item.series.id === series.id).video;
+        // Videos are shown newest-first within each playlist.
+        series.videos.slice().sort((a, b) => {
+          const ta = publishedTime(a), tb = publishedTime(b);
+          if (Number.isFinite(ta) && Number.isFinite(tb)) return tb - ta;
+          return (Number(b.position) || 0) - (Number(a.position) || 0);
+        }).forEach((video) => {
+          const id = videoId(video);
+          const isLatest = id === videoId(latestInSeries);
+          const isOverall = isLatest && series.id === featured.series.id &&
+            id === videoId(featured.video);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "episode-card";
+          card.dataset.seriesId = series.id;
+          card.dataset.videoId = id;
+          card.dataset.search = `${video.title || ""} ${series.title}`.toLowerCase();
+          card.setAttribute("aria-pressed", "false");
+          const tag = isOverall ? "Latest overall" : "Latest in series";
+          card.innerHTML =
+            `<div class="thumb">${isLatest ? `<span class="latest-tag">${tag}</span>` : ""}` +
+            `<span class="now-tag" hidden>Now playing</span>` +
+            `<img src="${escapeHtml(videoThumbnail(video))}" alt="" loading="lazy" width="480" height="360"></div>` +
+            `<div class="card-body"><h3>${escapeHtml(video.title || "Untitled lecture")}</h3>` +
+            `<p class="meta">${video.position ? `Lecture ${escapeHtml(video.position)}` : "Lecture"}` +
+            `${video.durationLabel ? ` · ${escapeHtml(video.durationLabel)}` : ""}</p></div>`;
+          card.addEventListener("click", () => {
+            setPlayer(series, video, true);
+            els.frame.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          grid.appendChild(card);
         });
+
+        const empty = document.createElement("p");
+        empty.className = "no-results";
+        empty.textContent = "No lectures in this series match that search.";
+        section.append(head, grid, empty);
+        els.sections.appendChild(section);
       });
-    },
-    { rootMargin: "-40% 0px -50% 0px", threshold: 0 }
-  );
-
-  renderNav();
-  renderSections();
-  document.querySelectorAll(".series-section").forEach((sec) => tabObserver.observe(sec));
-
-  if (latestMain) {
-    setPlayer(mainSeries, latestMain, { autoplay: false });
-  }
-
-  // Honor hash links after render
-  if (location.hash) {
-    const target = document.querySelector(location.hash);
-    if (target) {
-      requestAnimationFrame(() => target.scrollIntoView());
     }
+
+    els.playBtn.addEventListener("click", () => {
+      if (currentVideoId) startPlayer(currentVideoId);
+    });
+
+    els.search.addEventListener("input", () => {
+      const query = els.search.value.trim().toLowerCase();
+      document.querySelectorAll(".series-section").forEach((section) => {
+        let visible = 0;
+        section.querySelectorAll(".episode-card").forEach((card) => {
+          const match = !query || card.dataset.search.includes(query);
+          card.style.display = match ? "" : "none";
+          if (match) visible++;
+        });
+        section.querySelector(".no-results").style.display = visible ? "none" : "block";
+      });
+    });
+
+    renderNavigation();
+    renderSeries();
+    setPlayer(featured.series, featured.video, false);
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          els.nav.querySelectorAll("a").forEach((link) => {
+            link.classList.toggle("is-active", link.dataset.seriesId === entry.target.id);
+          });
+        });
+      }, { rootMargin: "-40% 0px -50% 0px" });
+      document.querySelectorAll(".series-section").forEach((section) => observer.observe(section));
+    }
+
+    if (location.hash) {
+      const target = document.querySelector(location.hash);
+      if (target) requestAnimationFrame(() => target.scrollIntoView());
+    }
+  } catch (error) {
+    showError(`Unable to load lectures: ${error.message}. Please check videos.json.`);
   }
 })();
