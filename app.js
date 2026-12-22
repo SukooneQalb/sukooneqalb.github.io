@@ -183,7 +183,7 @@
         series.videos.slice().sort((a, b) => {
           const ta = publishedTime(a), tb = publishedTime(b);
           if (Number.isFinite(ta) && Number.isFinite(tb)) return tb - ta;
-          return (Number(b.position) || 0) - (Number(a.position) || 0);
+          return (Number(a.position) || 0) - (Number(b.position) || 0);
         }).forEach((video) => {
           const id = videoId(video);
           const isLatest = id === videoId(latestInSeries);
