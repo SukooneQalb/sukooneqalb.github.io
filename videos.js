@@ -7,7 +7,7 @@ window.SITE_DATA = {
     "url": "https://www.youtube.com/@SukoonCourse",
     "channelId": "UCjQBMgejwW0rnrFFEBuur6g"
   },
-  "updatedAt": "2026-12-29T08:28:00+05:00",
+  "updatedAt": "2026-12-29T15:57:00+05:00",
   "series": [
     {
       "id": "riyad-us-saliheen",
@@ -16,7 +16,7 @@ window.SITE_DATA = {
       "playlistId": "PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "playlistUrl": "https://www.youtube.com/playlist?list=PLieY2yLTSro9IjSUgWhVFUrcfzFkuZiUp",
       "description": "Welcome to this beautiful and inspiring playlist based on Riyad us Saliheen (Gardens of the Righteous), a timeless collection of authentic Hadees compiled by Imam An-Nawawi.\n\nThis series is designed to guide you through the teachings of Prophet Muhammad (PBUH), focusing on faith, character, patience, sincerity, and everyday actions that bring us closer to Allah.\n\n🤲 May Allah grant us the ability to act upon this knowledge and make us among the righteous.",
-      "videoCount": 48,
+      "videoCount": 49,
       "videos": [
         {
           "id": "0iJJlgSwZos",
@@ -449,6 +449,15 @@ window.SITE_DATA = {
           "thumbnail": "https://i.ytimg.com/vi/ua4leJt7jTg/hqdefault.jpg",
           "url": "https://www.youtube.com/watch?v=ua4leJt7jTg",
           "position": 48
+        },
+        {
+          "id": "9JiBcPmHqL8",
+          "title": "Latest Lecture – Riyaad Us Saliheen",
+          "duration": 0,
+          "durationLabel": "",
+          "thumbnail": "https://i.ytimg.com/vi/9JiBcPmHqL8/hqdefault.jpg",
+          "url": "https://www.youtube.com/watch?v=9JiBcPmHqL8",
+          "position": 49
         }
       ]
     },
